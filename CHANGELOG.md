@@ -7,6 +7,14 @@ the API; breaking changes are listed under **Changed** or **Removed** and marked
 
 ## [Unreleased]
 
+## [v0.19.1] - 2026-12-17
+
+### Fixed
+
+- go.mod: golang.org/x/net v0.65.0 and github.com/quic-go/quic-go v0.59.1, reached through gin, for GO-2026-6603,
+  6610, 6611, 6612, 6617 (HTTP/2), 7051 (IDNA) and 5676 (HTTP/3 QPACK). Also x/crypto v0.61.0, x/sync, x/sys and
+  x/text, which x/net requires.
+
 ## [v0.19.0] - 2026-11-24
 
 ### Added
@@ -243,7 +251,8 @@ the API; breaking changes are listed under **Changed** or **Removed** and marked
 
 The first tagged release.
 
-[Unreleased]: https://github.com/ordaen/orgo/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/ordaen/orgo/compare/v0.19.1...HEAD
+[v0.19.1]: https://github.com/ordaen/orgo/compare/v0.19.0...v0.19.1
 [v0.19.0]: https://github.com/ordaen/orgo/compare/v0.18.0...v0.19.0
 [v0.18.0]: https://github.com/ordaen/orgo/compare/v0.17.0...v0.18.0
 [v0.17.0]: https://github.com/ordaen/orgo/compare/v0.16.1...v0.17.0
