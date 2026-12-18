@@ -277,6 +277,44 @@ func TestAllow(t *testing.T) {
 	other.assertNoMessage()
 }
 
+// TestAllowRecord sends the events of a record AllowRecord allows to a user Allow refuses, asked once per user
+// and only for the connections subscribed to the record.
+func TestAllowRecord(t *testing.T) {
+	h, url := newTestChan(t)
+	h.DisableUsers = true
+	h.Allow = func(uid model.ID, name string) bool { return uid == 1 }
+	var asked []string
+	h.AllowRecord = func(uid model.ID, name, id string) bool {
+		asked = append(asked, fmt.Sprintf("%d %s %s", uid, name, id))
+		return uid == 2 && name == "logs" && id == "5"
+	}
+	viewer, owner, ownerTab, other := dial(t, url), dial(t, url), dial(t, url), dial(t, url)
+	viewer.authorize(1)
+	owner.authorize(2)
+	ownerTab.authorize(2)
+	other.authorize(3)
+	for _, c := range []*client{viewer, owner, ownerTab, other} {
+		c.cmd("subscribe", map[string]any{"models": map[string][]string{"logs": {"5", "6"}}})
+		c.cmd("ping", nil)
+		assert.Equal(t, "pong", c.read())
+	}
+
+	h.SendObjectID("update", "logs", "5")
+	h.SendObjectID("update", "logs", "6")
+	h.SendObjectID("update", "logs", "7")
+	h.SendObject("create", "logs", nil)
+	assert.Equal(t, `{"chan":"update","data":{"name":"logs","data":{"id":"5"}}}`, viewer.read())
+	assert.Equal(t, `{"chan":"update","data":{"name":"logs","data":{"id":"6"}}}`, viewer.read())
+	assert.Equal(t, `{"chan":"create","data":{"name":"logs"}}`, viewer.read())
+	for _, c := range []*client{owner, ownerTab} {
+		assert.Equal(t, `{"chan":"update","data":{"name":"logs","data":{"id":"5"}}}`, c.read(), "its own record")
+		c.assertNoMessage()
+	}
+	other.assertNoMessage()
+	assert.ElementsMatch(t, []string{"2 logs 5", "3 logs 5", "2 logs 6", "3 logs 6"}, asked,
+		"once per refused user, only for a subscribed record")
+}
+
 func TestUnsubscribe(t *testing.T) {
 	h, url := newTestChan(t)
 	h.DisableUsers = true

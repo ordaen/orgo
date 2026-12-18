@@ -74,6 +74,11 @@ type Chan struct {
 	// SendObjectToUser, SendObjectID): the user's role in the application. Without it every authorized
 	// connection gets them. It is called under the lock of the connections: it must not call the Chan.
 	Allow func(userID model.ID, name string) bool
+	// AllowRecord, when set, tells whether the user may get the events of the record id of the model name
+	// (SendObjectID) when Allow refuses the model: a record of the user's own, such as the log of an action it
+	// ran. It is called only for the connections subscribed to the record, outside the lock of the connections:
+	// it may query the database, but must not call the Chan.
+	AllowRecord func(userID model.ID, name, id string) bool
 
 	auth        AuthorizeRequestFunc
 	mu          sync.RWMutex
@@ -216,11 +221,38 @@ func (h *Chan) SendObjectToUser(uid model.ID, channel, name string, obj any) {
 }
 
 // SendObjectID sends the action on the model name with the id to the connections subscribed to it,
-// by the subscribe command or to its collection by the subscribeCollections command, the Allow of the name allows
+// by the subscribe command or to its collection by the subscribeCollections command, the Allow of the name allows,
+// or else the AllowRecord of the record
 func (h *Chan) SendObjectID(action, name, id string) {
 	data := mustMarshal(socketPacket{Chan: action, Data: packetObj{Name: name, Data: ider{ID: id}}})
-	for _, c := range h.targets(func(c *connection) bool { return c.hasModel(name, id) && h.allowed(c, name) }) {
+	var refused []*connection
+	for _, c := range h.targets(func(c *connection) bool {
+		if !c.hasModel(name, id) {
+			return false
+		}
+		if h.allowed(c, name) {
+			return true
+		}
+		refused = append(refused, c)
+		return false
+	}) {
 		c.enqueue(data)
+	}
+	if h.AllowRecord == nil {
+		return
+	}
+	// a user's answer is asked once, whatever its number of connections
+	answers := map[model.ID]bool{}
+	for _, c := range refused {
+		uid := c.userID()
+		ok, asked := answers[uid]
+		if !asked {
+			ok = h.AllowRecord(uid, name, id)
+			answers[uid] = ok
+		}
+		if ok {
+			c.enqueue(data)
+		}
 	}
 }
 
