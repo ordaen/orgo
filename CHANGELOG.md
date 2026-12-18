@@ -7,6 +7,14 @@ the API; breaking changes are listed under **Changed** or **Removed** and marked
 
 ## [Unreleased]
 
+## [v0.20.0] - 2026-12-18
+
+### Added
+
+- websocket: `Chan.AllowRecord(userID, name, id)`, optional: the events of a record (`SendObjectID`) also go to the
+  subscribed users `Allow` refuses when it allows them, such as the issuer of an action log. It is asked outside the
+  lock of the connections, once per user; without it nothing changes.
+
 ## [v0.19.1] - 2026-12-17
 
 ### Fixed
@@ -251,7 +259,8 @@ the API; breaking changes are listed under **Changed** or **Removed** and marked
 
 The first tagged release.
 
-[Unreleased]: https://github.com/ordaen/orgo/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/ordaen/orgo/compare/v0.20.0...HEAD
+[v0.20.0]: https://github.com/ordaen/orgo/compare/v0.19.1...v0.20.0
 [v0.19.1]: https://github.com/ordaen/orgo/compare/v0.19.0...v0.19.1
 [v0.19.0]: https://github.com/ordaen/orgo/compare/v0.18.0...v0.19.0
 [v0.18.0]: https://github.com/ordaen/orgo/compare/v0.17.0...v0.18.0
